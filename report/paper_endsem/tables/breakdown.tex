@@ -1,0 +1,44 @@
+\begin{table}[!ht]
+\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llllcccc}
+\toprule
+Reader & Setup & Factor & Level & Items & Mono & Cross & Gap \\
+\midrule
+Llama & FC & type & event & 50 & 93.0 & 84.5 & 8.5 \\
+ & FC & type & fact & 50 & 80.7 & 72.5 & 8.2 \\
+ & FC & type & preference & 50 & 81.3 & 74.2 & 7.2 \\
+ & FC & position & early & 51 & 82.0 & 73.5 & 8.5 \\
+ & FC & position & late & 48 & 90.3 & 83.9 & 6.4 \\
+ & FC & position & middle & 51 & 83.0 & 74.2 & 8.8 \\
+ & FC & distractor & false & 75 & 87.6 & 79.2 & 8.3 \\
+ & FC & distractor & true & 75 & 82.4 & 74.9 & 7.6 \\
+ & RM-S1 & type & event & 50 & 99.3 & 98.5 & 0.8 \\
+ & RM-S1 & type & fact & 50 & 96.0 & 94.0 & 2.0 \\
+ & RM-S1 & type & preference & 50 & 96.3 & 93.7 & 2.7 \\
+ & RM-S1 & position & early & 51 & 96.7 & 94.8 & 2.0 \\
+ & RM-S1 & position & late & 48 & 98.6 & 98.1 & 0.5 \\
+ & RM-S1 & position & middle & 51 & 96.4 & 93.5 & 2.9 \\
+ & RM-S1 & distractor & false & 75 & 98.0 & 96.6 & 1.4 \\
+ & RM-S1 & distractor & true & 75 & 96.4 & 94.2 & 2.2 \\
+\midrule
+Qwen & FC & type & event & 50 & 96.0 & 90.3 & 5.7 \\
+ & FC & type & fact & 50 & 85.3 & 80.0 & 5.3 \\
+ & FC & type & preference & 50 & 71.7 & 70.2 & 1.5 \\
+ & FC & position & early & 51 & 81.7 & 76.5 & 5.2 \\
+ & FC & position & late & 48 & 92.0 & 92.0 & 0.0 \\
+ & FC & position & middle & 51 & 79.7 & 72.7 & 7.0 \\
+ & FC & distractor & false & 75 & 86.4 & 80.4 & 6.0 \\
+ & FC & distractor & true & 75 & 82.2 & 79.9 & 2.3 \\
+ & RM-S1 & type & event & 50 & 98.7 & 97.2 & 1.5 \\
+ & RM-S1 & type & fact & 50 & 95.0 & 91.0 & 4.0 \\
+ & RM-S1 & type & preference & 50 & 92.0 & 89.8 & 2.2 \\
+ & RM-S1 & position & early & 51 & 93.8 & 92.0 & 1.8 \\
+ & RM-S1 & position & late & 48 & 99.7 & 97.6 & 2.1 \\
+ & RM-S1 & position & middle & 51 & 92.5 & 88.7 & 3.8 \\
+ & RM-S1 & distractor & false & 75 & 96.4 & 93.7 & 2.8 \\
+ & RM-S1 & distractor & true & 75 & 94.0 & 91.7 & 2.3 \\
+\bottomrule
+\end{tabular}
+\caption{Descriptive breakdowns of accuracy (\%) and gap (points) by memory type, position of the memory in the history, and presence of a distractor.}
+\label{tab:breakdown}
+\end{table}

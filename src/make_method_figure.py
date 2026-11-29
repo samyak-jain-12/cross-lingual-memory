@@ -1,9 +1,11 @@
 """Method overview diagram for the paper (static PDF/PNG).
 
-Run from the project root:  python src/make_method_figure.py
-Writes report/paper/figures/fig0_method_overview.{pdf,png}
+Run from the project root:  python src/make_method_figure.py            (midsem pilot version)
+                            python src/make_method_figure.py --endsem   (main run, 20 sessions)
+Writes report/paper/figures/ or report/paper_endsem/figures/fig0_method_overview.{pdf,png}
 Coordinates are in inches (axes scaled 1:1), so squares stay square.
 """
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -13,6 +15,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 ROOT = Path(__file__).resolve().parents[1]
+ENDSEM = "--endsem" in sys.argv
 BLUE, BLUE_L, ORANGE_L = "#2a78d6", "#e6f0fb", "#fdeee7"
 INK, INK2, EDGE, GREY_L = "#0b0b0b", "#52514e", "#bdbcb6", "#f3f2ef"
 W, H = 7.0, 2.3
@@ -63,21 +66,24 @@ ax.text(gx + 1.5 * cs, gy - 0.12, "blue: same language\npeach: cross-lingual", h
 
 # 3. History in storage language
 box(ax, 2.70, bot, 1.18, top - bot, "3. History in s",
-    ["10 sessions, all in", "storage language s", "", "1 memory session", "9 filler sessions", "1 distractor (30%)",
+    (["20 sessions, all in", "storage language s", "", "1 memory session", "19 filler sessions", "distractor in 50%"]
+     if ENDSEM else
+     ["10 sessions, all in", "storage language s", "", "1 memory session", "9 filler sessions", "1 distractor (30%)"]) + [
      "", "same layout in", "every language"])
 
 # 4. Memory setups
 sx, sw = 4.08, 1.42
 ax.text(sx + sw / 2, top - 0.02, "4. Memory setup", ha="center", va="center", fontsize=7.6, fontweight="bold", color=INK)
 setups = [(1.38, 0.55, "Full context (FC)", ["whole history in prompt"]),
-          (0.70, 0.62, "Retrieval (RM)", ["top-5 turns stored as", "S1 orig | S2 Eng | S3 both"]),
-          (0.12, 0.52, "Oracle (OR)", ["only the gold turn"])]
+          (0.70, 0.62, "Retrieval (RM)", ["top-5 of 40 user turns" if ENDSEM else "top-5 turns stored as", "S1 orig | S2 Eng | S3 both"]),
+          (0.12, 0.52, "Oracle (OR)", ["gold turn (+ distractor)" if ENDSEM else "only the gold turn"])]
 for y, h, t, lines in setups:
     box(ax, sx, y, sw, h, t, lines, fill=BLUE_L, edge=BLUE)
 
 # 5. Reader, 6. Evaluation
 box(ax, 5.72, 1.17, 1.23, top - 1.17, "5. Reader LLM", ["Qwen3-8B or", "Llama-3.1-8B", "answers question", "in language ℓ"])
-box(ax, 5.72, bot, 1.23, 0.88, "6. Evaluation", ["LLM judge, slot match", "Recall@k", "RM vs OR: retrieval", "or reading error"])
+box(ax, 5.72, bot, 1.23, 0.88, "6. Evaluation", (["Qwen3-14B judge", "Aya check, slot match", "RM vs OR: retrieval", "or reading error"] if ENDSEM else
+                                         ["LLM judge, slot match", "Recall@k", "RM vs OR: retrieval", "or reading error"]))
 
 # Arrows
 arrow(ax, (1.18, 1.72), (1.30, 1.72))   # above the rotated "storage" label
@@ -87,7 +93,7 @@ for y, h, *_ in setups:
     arrow(ax, (sx + sw + 0.01, y + h / 2), (5.71, 1.17 + (top - 1.17) / 2))
 arrow(ax, (6.335, 1.16), (6.335, bot + 0.89))
 
-out = ROOT / "report" / "paper" / "figures"
+out = ROOT / "report" / ("paper_endsem" if ENDSEM else "paper") / "figures"
 out.mkdir(parents=True, exist_ok=True)
 for ext in ("pdf", "png"):
     fig.savefig(out / f"fig0_method_overview.{ext}", dpi=300, bbox_inches="tight", pad_inches=0.03)

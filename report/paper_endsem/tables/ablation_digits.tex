@@ -1,0 +1,45 @@
+\begin{table}[!ht]
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{minipage}[t]{0.495\textwidth}\centering\textbf{Llama}\\[2pt]
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Setup & Cells & Deva. & Latin & Diff & 95\% CI & $p_\text{Holm}$ \\
+\midrule
+FC & mono & 94.0 & 94.0 & 0.0 & [$-$6.0, 6.0] & 1.000 \\
+ & cross & 77.0 & 82.0 & $-$5.0 & [$-$11.0, 1.0] & 1.000 \\
+ & all & 82.7 & 86.0 & $-$3.3 & [$-$8.0, 1.3] & 1.000 \\
+RM-S1 & mono & 100.0 & 100.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & cross & 97.0 & 97.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & all & 98.0 & 98.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+RM-S2 & mono & 96.0 & 96.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & cross & 94.0 & 98.0 & $-$4.0 & [$-$8.0, $-$1.0] & 1.000 \\
+ & all & 94.7 & 97.3 & $-$2.7 & [$-$5.3, $-$0.7] & 1.000 \\
+RM-S3 & mono & 100.0 & 100.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & cross & 96.0 & 95.0 & 1.0 & [0.0, 3.0] & 1.000 \\
+ & all & 97.3 & 96.7 & 0.7 & [0.0, 2.0] & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.495\textwidth}\centering\textbf{Qwen}\\[2pt]
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Setup & Cells & Deva. & Latin & Diff & 95\% CI & $p_\text{Holm}$ \\
+\midrule
+FC & mono & 96.0 & 98.0 & $-$2.0 & [$-$6.0, 0.0] & 1.000 \\
+ & cross & 96.0 & 95.0 & 1.0 & [0.0, 3.0] & 1.000 \\
+ & all & 96.0 & 96.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+RM-S1 & mono & 100.0 & 98.0 & 2.0 & [0.0, 6.0] & 1.000 \\
+ & cross & 98.0 & 98.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & all & 98.7 & 98.0 & 0.7 & [0.0, 2.0] & 1.000 \\
+RM-S2 & mono & 100.0 & 100.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & cross & 98.0 & 98.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & all & 98.7 & 98.7 & 0.0 & [0.0, 0.0] & 1.000 \\
+RM-S3 & mono & 100.0 & 100.0 & 0.0 & [0.0, 0.0] & 1.000 \\
+ & cross & 97.0 & 98.0 & $-$1.0 & [$-$3.0, 0.0] & 1.000 \\
+ & all & 98.0 & 98.7 & $-$0.7 & [$-$2.0, 0.0] & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Ablation C: Hindi storage with Devanagari versus Latin digits on 50 event items; cells HI\ra EN/HI/HG only, `mono' is \HI\ra\HI. Accuracy in \%, paired difference in points, Holm over all rows.}
+\label{tab:abl_digits}
+\end{table}

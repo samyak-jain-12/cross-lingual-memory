@@ -1,22 +1,78 @@
 # Cross-Lingual Memory in LLM Agents
 
-Course research project (Aug–Nov 2026). Does an LLM agent still recall what a user told it when the language used to **store** a memory (English / Hindi / Hinglish) differs from the language used to **ask** about it?
+Does a chat assistant still remember what you told it if you **tell it in one language and ask in another**?
 
-## Where things are
-| Folder | Contents | Status |
+Many users switch between English, Hindi and Hinglish (Hindi written in Latin script, mixed with English). Long-term memory benchmarks such as [LongMemEval](https://arxiv.org/abs/2410.10813) and [LoCoMo](https://arxiv.org/abs/2402.17753) are English only. This repository contains a benchmark and the full pipeline for testing memory across these three languages, with the language of the **stored memory** and the language of the **question** varied independently.
+
+## The benchmark
+
+- **165 items**: 150 user memories adapted from LongMemEval (50 facts, 50 preferences, 50 dated events) plus 15 unanswerable controls. Each item exists in English (EN), Hindi in Devanagari (HI) and Hinglish (HG).
+- **Histories**: each memory sits in a 20-session chat history, among 19 filler sessions from LongMemEval in the same language. Half the items also contain a distractor (a similar statement about someone else).
+- **9 language pairs**: storage language × query language, so every comparison is the same question in a different language.
+- **7 memory setups**:
+  - **FC**: the full history goes into the prompt.
+  - **RM-S1/S2/S3**: a retriever ranks the 40 user turns and the top 5 go into the prompt. Memory is stored in its original language (S1), translated into English (S2), or both (S3).
+  - **OR-S1/S2/S3**: the oracle setting. Only the gold turn (and the distractor, if any) is given, which separates retrieval errors from reading errors.
+- **Models**:
+  - **Readers**: Llama-3.1-8B-Instruct and Qwen3-8B (reasoning off).
+  - **Retrievers**: BGE-M3 (main), multilingual-E5 and BM25.
+  - **Judge**: Qwen3-14B, checked against Aya Expanse 8B on 300 answers.
+- **Scale**: 2 readers × 165 items × 9 pairs × 7 setups × 2 question wordings = **41,580 judged answers**.
+
+## Main results
+
+| | Llama-3.1-8B | Qwen3-8B |
 |---|---|---|
-| `phase1/` | Literature review, comparison table, related-work draft, `references.bib` | Done 2 Oct |
-| `phase2/` | `design_spec.md` (frozen design v1.0), `item_schema_example.json`, `power_analysis.py`, `DEVIATIONS.md` | Done 2 Oct |
-| `data/raw/` | `longmemeval_oracle.json` (MIT, HF `xiaowu0162/longmemeval-cleaned`), `locomo10.json` (CC BY-NC 4.0, backup only). Downloaded 2 Oct 2026. | — |
-| `data/candidates/` | `candidates.csv` (177 LongMemEval candidates, screened with reasons), `pref_extra.csv` (33 extra preferences mined from LongMemEval-S) | Done 3 Oct |
-| `data/items/` | `drafts/batch01_pilot.json` (30 items + 3 controls, EN/HI/HG), `items_batch01_pilot.jsonl` (built), `qa_batch01_pilot.txt` (0 errors), `verify_batch01_pilot.xlsx` (for the team) | Pilot drafted 3 Oct; LLM review + informal team spot-check 12 Oct (1 fix: E007 bike→cycle) |
-| `data/haystacks/` | 40 filler sessions in EN/HI/HG, **frozen** 12 Oct (see its README) | Done |
-| `src/` | `build_candidates.py` → `apply_screening.py` → `mine_preferences.py` → `build_items.py` → `make_verification_sheet.py` → `build_filler_pool.py` | Phase 3 scripts |
-| `src/clm/` | Experiment pipeline: `translate → retrieve → tokens → generate (×2 readers) → judge → report`. Test on CPU with `CLM_BACKEND=mock` | Built + mock-tested 3 Oct |
-| `kaggle/` | `clm_batch01_pilot_r2.ipynb`: self-contained notebook (code + pilot data). Rebuild with `python src/make_kaggle_notebook.py <batch> [run]` | Ran 4 Oct |
-| `results/batch01_pilot_r2/` | Pilot results (30 items, 2 readers, judge) + `ANALYSIS.md`, judge-validation workbook | Done 4 Oct; analysed 12 Oct |
-| `report/figures/` | Report figures (`src/make_figures.py <run>`) | Done 12 Oct |
-| `report/paper/` | Midsem paper (LaTeX, course ACL template, **compile with LuaLaTeX**) + `paper_overleaf.zip` for upload | Draft 12 Oct |
+| Cross-lingual gap, full history (points) | 7.9 | 4.2 |
+| Cross-lingual gap, top-5 retrieval, S1 (points) | 1.8 | 2.6 |
+| Cross-lingual gap, top-5 retrieval, S2 English pivot (points) | −0.2 (n.s.) | 0.6 (n.s.) |
 
-## Timeline
-Midsem report 7 Oct · dataset frozen 19 Oct · pilot by 24 Oct · main runs by 7 Nov · analysis by 16 Nov · final report end Nov.
+- The cross-lingual penalty mostly comes from **reading a long history**. Retrieval removes most of it, and English-pivot storage removes the rest.
+- **Hinglish questions are the hardest.** With the full history, Qwen scores 91% on Hinglish memory + English question, but 65% the other way round.
+- **Keyword search fails across scripts:**
+  - BM25 finds the gold turn in the top 5 for 46% of cross-lingual questions.
+  - Translating memories into English raises that to 93%.
+  - BGE-M3 and multilingual-E5 reach about 98% without translation.
+- **About half of all errors are false "I don't know" answers**, given even though the answer is in context (48% overall, 66% under full context).
+
+Full tables (accuracy per cell, gaps with item-paired 95% CIs and Holm-corrected tests, ablations) are in `results/main_r1/analysis/` and the paper in `report/paper_endsem/`.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `data/raw/` | Not included (git-ignored). Download LongMemEval (MIT licence) from Hugging Face `xiaowu0162/longmemeval-cleaned` into this folder to rebuild the candidates |
+| `data/candidates/` | Screened LongMemEval candidates and the final selection |
+| `data/items/` | Item drafts (`drafts/`), built items (`items_main.jsonl` is the main set), automated QA reports |
+| `data/haystacks/` | Frozen pool of 40 filler sessions in EN, HI and HG |
+| `data/verify/` | Inputs for the independent judge and item checks |
+| `src/` | Item building and checks (`build_items.py`, `verify_build.py`), notebook builders, analysis (`analyze_main.py`, `analyze_verify.py`, `analyze_errors.py`), figures |
+| `src/clm/` | Experiment pipeline: `translate → retrieve → generate → judge → report` (`stages.py` is the entry point) |
+| `kaggle/` | The notebooks that ran the main study and the checks on free Kaggle T4 GPUs |
+| `results/main_r1/` | Raw generations, judgments, retrieval rankings, scored answers, analysis tables, ablations (`abl_*`) and checks (`verify/`) |
+| `results/batch01_pilot_r2/` | Pilot run (30 items) |
+| `phase1/`, `phase2/` | Literature review, pre-registered design (`design_spec.md`) and logged deviations (`DEVIATIONS.md`) |
+| `report/` | Paper, figures and blog post |
+
+## Reproducing
+
+Run everything from the repository root.
+
+```bash
+# 1. Build the Kaggle notebooks for the main study (prep, two readers, judge)
+python src/make_main_notebooks.py main_r1
+# run kaggle/main_r1_1_prep.ipynb ... main_r1_4_judge.ipynb on Kaggle (T4 GPU, vLLM)
+
+# 2. Analysis of the downloaded results (no GPU needed)
+python3 src/analyze_main.py main_r1
+python3 src/analyze_verify.py main_r1
+python3 src/analyze_errors.py main_r1
+```
+
+The pipeline can be tested end to end on a CPU with `CLM_BACKEND=mock`. The analysis needs `numpy`, `pandas` and `scipy`; the GPU runs use `vllm` and `sentence-transformers`.
+
+## Notes
+
+- Hindi and Hinglish items and the English pivot translations were produced with LLMs. They were checked automatically (key fact kept, no answer leakage, Hindi gender agreement) and read by the team, but not labelled by multiple native speakers.
+- The error taxonomy was coded automatically for abstentions and distractors, and by a single AI assistant for the rest. There is no inter-annotator agreement.
+- The design was pre-registered in `phase2/design_spec.md`, and every later change is logged in `phase2/DEVIATIONS.md`.

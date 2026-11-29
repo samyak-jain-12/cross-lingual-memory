@@ -4,7 +4,7 @@ Images: report/blog/visuals/ (hero, method, worked_example, pipeline.gif; rebuil
 Code links point to commit 1af1c3a so they keep working after later changes.
 -->
 
-# Retrieval Nearly Erases the Cross-Lingual Memory Gap in Small LLM Agents
+# Mind Your Language, or Your AI Won't Mind Your Memories
 
 ### Small models forget more when you switch languages, especially when you ask in Hinglish. Fetching the right memory first fixes most of it.
 
@@ -13,35 +13,37 @@ By [TODO Name One](linkedin), [TODO Name Two](linkedin), [TODO Name Three](linke
 ![Hero](visuals/hero.png)
 *A real answer from our benchmark: told a fact in English, asked in Hinglish, Llama-3.1-8B reads “maine” (“I”) as the US state.*
 
-Here is a real exchange from our experiment. Somewhere in twenty earlier chat sessions, a user wrote in English: *"I saw a beautiful 3-bedroom bungalow in the Oakwood neighbourhood on January 22nd."* Later they ask in Hinglish: *"Maine Oakwood mein 3-bedroom bungalow kab dekha tha?"* ("When did I see the bungalow in Oakwood?"). Llama-3.1-8B replies, in Hinglish, that it does not know when you saw a 3-bedroom bungalow *in Maine*. The model has read "maine", the Hindi word for "I", as the US state.
+One of the more unusual answers in our experiment came from a question about a house. The user had mentioned this in English during an earlier conversation: *"I saw a beautiful 3-bedroom bungalow in the Oakwood neighbourhood on January 22nd."* Twenty sessions of chat history were available when we asked Llama-3.1-8B, *"Maine Oakwood mein 3-bedroom bungalow kab dekha tha?"* (When did I see the bungalow in Oakwood?). Its reply was in Hinglish too, except that it said it didn't know when the user had seen a bungalow in Maine. Somewhere along the way, the Hindi word for "I" had become a place in the United States.
 
-Assistants such as ChatGPT and Claude now keep a **long-term memory**: facts you mentioned in earlier conversations that they bring back later. Benchmarks such as [LongMemEval](https://arxiv.org/abs/2410.10813) and [LoCoMo](https://arxiv.org/abs/2402.17753) measure this, but only in English. Work on [multilingual long contexts](https://arxiv.org/abs/2408.10151) and [code-switched text](https://arxiv.org/abs/2506.14012) shows that models get worse outside English, and that answers buried in the [middle of a long context](https://arxiv.org/abs/2307.03172) are often missed. Nobody has tested the case that real bilingual users create every day: the memory is in one language and the question in another.
+![Spider-Man meme: Maine vs Maine (the US state)](visuals/meme_maine.png)
 
-Our question is precise. **Input:** a 20-session chat history containing one fact, written in English, Hindi (Devanagari script) or Hinglish (Hindi in Latin script, mixed with English), and a question about that fact in any of the three languages. **Output:** the fact. We measured how much accuracy drops when the two languages differ, which direction is hardest, and whether retrieval or translation fixes it.
+For someone who regularly switches between Hindi and English, asking a question like this is quite ordinary. It is less clear how well an AI assistant remembers things across those switches. ChatGPT and Claude have long-term memory features, and there are already benchmarks for conversational memory, such as [LongMemEval](https://arxiv.org/abs/2410.10813) and [LoCoMo](https://arxiv.org/abs/2402.17753). Both focus on English. Previous work on [multilingual long contexts](https://arxiv.org/abs/2408.10151) and [code-switched text](https://arxiv.org/abs/2506.14012) reports difficulties outside English. There is also the familiar problem of information getting [lost in the middle](https://arxiv.org/abs/2307.03172) of a long prompt. We wanted to look at these problems together, in the context of bilingual conversations.
 
-We found that the drop is real but mostly a problem of reading long histories, and that when models fail across languages they usually give up rather than make something up.
+Our task was fairly simple to describe. Somewhere in a history of 20 chat sessions, the user mentions a fact in English, Hindi (written in Devanagari), or Hinglish (Hindi written in Latin script, mixed with English). We ask for that fact in one of the three languages. Does it matter whether the user switches languages? And would searching the history first, or translating it, help?
+
+Language switching did affect accuracy in our experiments, although much of the difference disappeared once we stopped giving the model the entire chat history. Another interesting part of the results was the kind of mistakes the models made: quite often, they simply said they didn't know.
 
 ## How the Benchmark Works
 
-**The key idea is a 3 × 3 grid: every fact is stored in each of three languages and asked about in each of three languages, so the same question can be compared with itself.**
+We needed a way to separate the difficulty of a question from the difficulty of its language. So we used the same fact in three languages and asked about each version in all three. This gave us nine language combinations for every item.
 
 ![How the benchmark works](visuals/method.png)
 *One fact becomes 9 language pairs × 7 memory setups, so every comparison is the same question asked two ways.*
 
-We started from questions in [LongMemEval](https://arxiv.org/abs/2410.10813) and kept 150 facts that translate naturally into an Indian setting: events with dates, personal facts, and preferences. Each one was translated into Hindi and Hinglish and [checked automatically](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/build_items.py#L63-L167) to confirm the key fact survives, does not leak into other turns, and that verbs agree with the user's gender. Many facts come with a **distractor**, a similar but wrong fact placed elsewhere in the history (for the bungalow: "My parents viewed a house in the next street on 5 February"). We also added 15 trick questions whose answer was never mentioned, to catch models that invent answers, for 165 items in all.
+From [LongMemEval](https://arxiv.org/abs/2410.10813), we selected 150 facts that could fit naturally into an Indian context. These included dates of events, preferences and personal information. After translating them into Hindi and Hinglish, we ran [automatic checks](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/build_items.py#L63-L167) for preservation of the key fact, leakage into other turns and grammatical gender agreement. We also included distractors for many items. In the bungalow example, another turn says, "My parents viewed a house in the next street on 5 February". February 5 is a plausible-looking answer if the model picks up the wrong conversation. For 15 additional questions, we deliberately left the answer out of the history altogether. Our final dataset had 165 items.
 
-Each fact is [hidden among 19 unrelated sessions](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/haystack.py#L77-L108), in the same language as the fact. The model then gets the history in one of three ways. In **full context**, the whole history goes into the prompt. In **retrieval**, a multilingual search model [ranks the 40 user turns](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/retrieve.py#L83-L96) and only the top 5 are shown. In the **oracle** setup, the model gets the correct turn directly, which tells us how well it can do when finding the memory is not a problem.
+The fact is in the original memory with [19 other unrelated chat sessions](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/haystack.py#L77-L108) in the same language. We tried two methods of providing information to the model. Firstly we gave the entire history (full context). In our second approach we used a multilingual retriever to [rank all the 40 user turns](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/retrieve.py#L83-L96) and then pass top 5 to the model. We also tested an oracle condition in which we provided the exact turn that contained the answer. If the model still replied the wrong answer then the problem was not in finding the relevant memory.
 
-Retrieval has one more choice: what language to store memories in. We tried three [storage strategies](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/generate.py#L11-L18): keep the original language (S1), translate every memory into English first, an **English pivot** (S2), or store both versions and search both, keeping whichever matches the question better (S3).
+There is a practical question about how to store multilingual conversations in the first place. We experimented with three [storage strategies](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/generate.py#L11-L18). In S1 we leave the memories as they are. In S2 we translate them into English before storing them (the English pivot). S3 keeps both the original and the English translation, searches both versions and uses the better match.
 
 ![Pipeline animation](visuals/pipeline.gif)
 *Reading all 20 sessions, Llama loses the fact; retrieval puts it first of 40 turns and the answer turns correct. Each such answer is one data point in the heatmaps below.*
 
 ## Experimental Setup
 
-We tested two open models of similar size, **Llama-3.1-8B-Instruct** and **Qwen3-8B**, on every combination: 165 items, 9 language pairs, 7 memory setups and 2 wordings of each question, for **41,580 answers**. For retrieval we used the multilingual dense model [BGE-M3](https://arxiv.org/abs/2402.03216), and compared it with [multilingual E5](https://arxiv.org/abs/2402.05672) and the classic keyword method BM25. Translations into English for the pivot were made by Qwen3-8B.
+For generation, we used Llama-3.1-8B-Instruct and Qwen3-8B. The experiment ended up with 41,580 answers: two models, 165 items, nine language pairs, seven memory setups and two versions of each question. We used [BGE-M3](https://arxiv.org/abs/2402.03216) for multilingual dense retrieval and compared it with [multilingual E5](https://arxiv.org/abs/2402.05672) and BM25, which relies on keywords. The translations for our English pivot came from Qwen3-8B.
 
-Answers were marked by a larger model, Qwen3-14B, using a [fixed judging prompt](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/prompts.py#L27-L40). To check that the judge can be trusted, we had a model from a different family, Aya Expanse 8B, re-mark 300 answers; the two agreed on **97.6%** of them. Our main measure is accuracy, and every comparison pairs the same item with itself, so differences come from language and not from easier questions. The [full analysis script](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/analyze_main.py) reproduces every number below.
+We evaluated the answers using Qwen3-14B with the same [judging prompt](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm/prompts.py#L27-L40) throughout. As a check on the evaluation, Aya Expanse 8B independently judged 300 answers. Agreement between the two was 97.6%. For the accuracy comparisons, we pair each item with itself rather than compare different sets of questions. The [analysis script](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/analyze_main.py) contains the calculations behind the results below.
 
 ## Results
 
@@ -50,63 +52,67 @@ Answers were marked by a larger model, Qwen3-14B, using a [fixed judging prompt]
 ![Accuracy heatmaps](../figures/fig1_heatmaps_blog.png)
 *Reading the whole history, accuracy drops off the diagonal; with retrieval the whole grid turns dark.*
 
-Look at the two left heatmaps first. Each cell is the accuracy for one memory language (row) and one question language (column); the bold diagonal is where the two match. With the whole history in the prompt, the cells off the diagonal are visibly lighter: Llama gets **85%** of questions right when the languages match and **77%** when they differ, a drop of about **8 percentage points**.
+The diagonal in the heatmaps on the left shows where the question and memory are both in the same language. Here, Llama has an average accuracy of 85%. However, when the question and memory are in differing languages, average accuracy falls to 77%. Despite the question having the same meaning in both scenarios, there is a marked reduction in accuracy when the question and memory are in different languages.
 
-Now look at the right pair. With retrieval, every cell is above 90% and Llama's drop shrinks to **under 2 points**. Store the memories in English first and it disappears: the difference is too small to tell apart from zero. Qwen follows the same pattern with smaller numbers, as the chart below shows.
+![Ghajini meme: my AI agent trying to remember what i told it in english, now that i'm asking in hinglish](visuals/meme_ghajini.png)
+
+Things are very different however when retrieval is used. Both Llama and Qwen have an accuracy of over 90% for all 9 pairs. The difference in accuracy between memories and questions in the same and differing languages is greatly reduced, especially for Llama. Indeed, if we store English translations then this difference is almost non-existent.
 
 ![Cross-lingual gap](../figures/fig2_h1_gap_blog.png)
 *Accuracy drops a lot across languages only when the model reads the whole history; with memories translated to English it drops by almost nothing.*
 
-The oracle columns on the right are our best case, where the model is simply handed the right turn. There both models score 94–99% and the drop is at most about 2 points, so once the right memory is in front of the model, language barely matters.
+Looking at the oracle results is also insightful. Both models achieve between 94-99% accuracy on average when given the appropriate turn. Again, the difference in accuracy due to language is at most just over 2 percentage points. It seems that at least for the type of questions analysed here, the models are very able to make use of memories in a different language, provided they can see the relevant text.
 
-Why does full context suffer so much? Part of the answer is length. Models read text in small chunks called tokens, and Hindi in Devanagari takes about **4 times as many tokens** as the same English text, so a 20-session Hindi history averages 21,600 tokens against 5,200 in English. The model has much more to read, in a script it handles less well, before it reaches the one sentence that matters.
+It is also important to recognise that, from the model's point of view, Hindi and English sessions are not of equal length. Our data shows that, on average, Hindi session histories are 21,600 tokens long for Qwen, in comparison to 5,200 for English. This is a difference of four times for largely equivalent information. Whilst it is possible that the extra tokens contribute to the difficulty in reading through the Hindi history, we are unable to separate this from the impact of the script.
 
-The direction of the question matters too. Questions asked in Hinglish are the hardest. Reading the whole history, Qwen answered **91%** correctly when the memory was in Hinglish and the question in English, but only **65%** when the memory was in English and the question in Hinglish.
+Switching languages back and forth is also not of equal difficulty. For example, Qwen achieves 91% accuracy when given a Hinglish memory and an English question in the full context scenario. But when these are reversed (English memory and Hinglish question) accuracy falls to 65%. Indeed, questions in Hinglish proved especially challenging.
 
 ### Keyword search breaks across scripts; multilingual search models do not
 
 ![Retrieval recall](../figures/fig3_recall_blog.png)
 *Keyword search finds the right memory only 46% of the time across languages, unless memories are translated into English first.*
 
-The chart shows how often the correct memory is among the 5 retrieved turns, for questions whose language differs from the memory's. BM25, which matches exact words, finds it only **46%** of the time with original-language storage, because "bungalow" and "बंगला" share no letters. Translating memories into English lifts it to **93%**. The two multilingual search models already find the right memory **98%** of the time, so for them the storage strategy barely matters, and indeed final accuracy for S1, S2 and S3 is within about one point. The practical lesson is that the English pivot rescues keyword search; with a good multilingual retriever you do not need it.
+For retrieval, we looked at whether the correct turn was present anywhere in the top five results. BM25 found it in only 46% of cross-lingual cases with original-language storage. Consider the words "bungalow" and "बंगला": a keyword-based method has very little to work with here. With the English pivot, BM25 recall rose to 93%. BGE-M3 and multilingual E5 were already at around 98% without needing that translation step. Final answer accuracy across S1, S2 and S3 differed by about one percentage point or less. In our experiments, translating the stored memories was much more useful for BM25 than for the multilingual retrievers.
 
-With retrieval working this well, the remaining errors (2 to 6% of answers) almost all happen after the right memory has been found: the model reads it and still answers wrongly.
+That leaves a small but important set of failures. Around 2–6% of answers are still incorrect, and nearly all of these errors occur after the retriever has successfully found the memory.
 
 ### When models fail across languages, they mostly give up
 
 ![Error types](../figures/fig4_errors_blog.png)
 *Half of all errors are the model saying “I don't know” when the answer is in front of it.*
 
-We hand-labelled 150 randomly picked errors and scaled the counts up to match all 2,386 errors. The most common error is not a wrong answer but **false abstention**: the model says it does not know although the fact is in its history. It accounts for **48%** of all errors, **53%** in cross-lingual cells against 33% in matching ones, and **66%** with full context. Next come distractor answers (19%) and corrupted names, numbers or scripts (16%).
+To get a better idea of what was going wrong, we took a random sample of 150 errors, labelled them by hand and extrapolated the proportions to the full set of 2,386 errors. We expected to see incorrect dates, names and similar mistakes, but the largest category was false abstention. In other words, the model says it doesn't know, despite having access to the answer. We estimate that this accounts for 48% of errors overall, 53% in cross-lingual cases and 33% when the languages match. Under full context, the proportion reaches 66%. Distractor answers account for another 19%, and errors involving names, numbers or scripts for 16%.
 
 ![Worked example](visuals/worked_example.png)
 *The same model, memory and question: reading the whole history it gives up; reading the 5 retrieved turns it answers correctly.*
 
-The bungalow item from our introduction shows both sides. With the full history, Llama misreads “maine” and gives up; with retrieval, the English memory comes back first of 40 turns, even though the question is in Hinglish, and the same model answers correctly. Other failures were stranger: Llama turned the running-shoe brand Nike into नाइका (Nykaa, an Indian beauty retailer) and UCLA into UC Berkeley.
+Going back to the bungalow question, we can actually see this difference in the two answers. Llama gives up when it reads the whole history. The retriever, however, ranks the correct English turn first out of 40 for the very same Hinglish question. Given the five retrieved turns, Llama answers correctly. Not all mistakes were abstentions, of course. In other examples, Nike became नाइका (Nykaa, the Indian beauty retailer), and UCLA became UC Berkeley.
 
-**The biggest effect in the whole study was not language at all.** When we rephrased questions indirectly ("The estate agent wants to know when I last came to look at that house with the old kitchen"), full-context accuracy fell by **41 to 49 points**, far more than any language mismatch.
+Perhaps the most striking result was from changing how we asked the question, without necessarily changing its language. An indirect version might read, "The estate agent wants to know when I last came to look at that house with the old kitchen". With the full history, indirect wording reduced accuracy by 41–49 percentage points. Compared with that, the language gaps we measured were relatively small.
 
 ## Limitations
 
-The result that surprised us most went against our own prediction. Before running anything, we wrote down that retrieval would suffer *more* than full context when languages differ, because search across languages is hard. The opposite happened: with modern multilingual retrievers, search was the easy part.
+Our initial hypothesis was actually the opposite of what we found. We thought retrieval would introduce a larger cross-lingual penalty than full context, since the search step itself would have to deal with different languages. That did not happen with the multilingual retrievers we tested.
 
-We also tried and abandoned one check. We asked Aya to audit all 330 translations, and it passed every one. To test the auditor, we planted 48 deliberately broken translations; it caught only **2**. An LLM that approves everything is not evidence, so we do not use that audit. The translations were checked automatically and read through by the team, but without per-item error labels.
+One part of our translation evaluation did not work out. We asked Aya to audit all 330 translations and it accepted every one. That seemed worth investigating, so we deliberately introduced errors into 48 translations and ran the check again. Aya detected only two. We decided not to use its audit as evidence of translation quality. We did run automatic checks and the team read through the translations, but we lack individual error annotations.
 
-The main limitation is size. Asking the same question in two different English wordings moves accuracy by about 5 points on average and up to 10, which is as large as the language gaps we measure. Our results are for two 8B models, one judge, and 150 facts; the error labels come from a single annotator.
+We also need to be careful about the size of the experiment. Even two English phrasings of the same question can produce an accuracy difference of around five points on average, sometimes reaching ten. Those differences are comparable to the language gaps discussed here. We tested two 8B models, used one primary judge and worked with 150 answerable facts. The error sample was labelled by a single annotator.
 
 ## Conclusion
 
-Three ideas are worth remembering. First, the cross-lingual memory penalty is mostly a long-context problem: retrieving the right memory first shrinks it from about 8 points to under 3. Second, questions in code-mixed Hinglish are the hardest direction, and keyword search fails across scripts unless memories are translated into English. Third, when small models fail across languages, they usually refuse to answer rather than invent one. With more time we would collect native-speaker error labels for the translations and test larger models.
+For the two small models we studied, retrieving memories before answering made a considerable difference. A language gap of around eight percentage points came down to less than three. Hinglish questions remained a particularly interesting source of difficulty, and the BM25 experiment showed why the choice of retriever matters when conversations span different scripts. We were also struck by how frequently the models declined to answer rather than produce a wrong fact.
+
+If we were to extend this work, we would start with native-speaker annotations of individual translations and experiments on larger models. It would be useful to know whether the same patterns hold beyond the two models and the set of conversations we used here.
 
 ---
 
 ## Resources and Credits
 
-- **Code and data:** [github.com/samyak-jain-12/cross-lingual-memory](https://github.com/samyak-jain-12/cross-lingual-memory) (tag `blog-v1`). Every result in this post comes from [`src/analyze_main.py`](https://github.com/samyak-jain-12/cross-lingual-memory/blob/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/analyze_main.py); the experiment pipeline is in [`src/clm/`](https://github.com/samyak-jain-12/cross-lingual-memory/tree/1af1c3abba0a84e0caeee9d70794a402a50fbf15/src/clm) and the Kaggle notebooks in [`kaggle/`](https://github.com/samyak-jain-12/cross-lingual-memory/tree/1af1c3abba0a84e0caeee9d70794a402a50fbf15/kaggle).
-- **Team:** [TODO Name One](linkedin): role; [TODO Name Two](linkedin): role; [TODO Name Three](linkedin): role.
-- **Faculty:** [TODO Faculty Name](link). **Mentor:** [TODO Mentor Name](link).
+- **Code and data:** [github.com/samyak-jain-12/cross-lingual-memory](https://github.com/samyak-jain-12/cross-lingual-memory) (tag `blog-v1`). Every result in this post comes from `src/analyze_main.py`. The experiment pipeline lives in `src/clm/` and the Kaggle notebooks in `kaggle/`.
+- **Team:** TODO Name One: role; TODO Name Two: role; TODO Name Three: role.
+- **Faculty:** TODO Faculty Name. **Mentor:** TODO Mentor Name.
 - **Course:** [TODO course name and code], BITS Pilani, 2026.
-- **AI use:** Claude (Anthropic) helped draft items and translations, write the code and analysis, label the error sample, make the figures and draft this post. All numbers were checked against the analysis outputs.
+- **AI use:** Claude (Anthropic) helped draft items and translations, write the code and analysis, label the error sample, make the figures and draft this post. ChatGPT assisted with revising the prose. All numbers were checked against the analysis outputs.
 
 **References**
 

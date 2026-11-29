@@ -1,0 +1,3 @@
+# Run LuaLaTeX at most once per compile so each compile fits the free-plan time limit.
+# Recompile 2-3 times to settle references and citations.
+$max_repeat = 1;
