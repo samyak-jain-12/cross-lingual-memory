@@ -35,7 +35,7 @@ Many users switch between English, Hindi and Hinglish (Hindi written in Latin sc
   - BGE-M3 and multilingual-E5 reach about 98% without translation.
 - **About half of all errors are false "I don't know" answers**, given even though the answer is in context (48% overall, 66% under full context).
 
-Full tables (accuracy per cell, gaps with item-paired 95% CIs and Holm-corrected tests, ablations) are in `results/main_r1/analysis/` and the paper in `report/paper_endsem/`.
+Full tables (accuracy per cell, gaps with item-paired 95% CIs and Holm-corrected tests, ablations) are in `results/main_r1/analysis/`.
 
 ## Repository layout
 
@@ -52,7 +52,7 @@ Full tables (accuracy per cell, gaps with item-paired 95% CIs and Holm-corrected
 | `results/main_r1/` | Raw generations, judgments, retrieval rankings, scored answers, analysis tables, ablations (`abl_*`) and checks (`verify/`) |
 | `results/batch01_pilot_r2/` | Pilot run (30 items) |
 | `phase1/`, `phase2/` | Literature review, pre-registered design (`design_spec.md`) and logged deviations (`DEVIATIONS.md`) |
-| `report/` | Paper, figures and blog post |
+| `report/` | Figures and blog post |
 
 ## Reproducing
 

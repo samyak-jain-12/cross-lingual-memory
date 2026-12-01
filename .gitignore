@@ -8,3 +8,10 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
+# Papers are kept locally only, not published in this repo
+report/paper/
+report/paper_endsem/
+report/paper_overleaf/
+report/overleaf_upload_revised/
+# ICLR blogpost files live in the iclr-blogposts fork
+report/iclr_blogpost/
